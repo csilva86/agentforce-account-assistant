@@ -86,6 +86,16 @@ def test_inconclusive_missing_types(root: Path) -> None:
     assert "GenAiFunction" in report["missingTypes"]
 
 
+def test_child_types_count_as_available(root: Path) -> None:
+    """The real describe lists BotVersion only as a child of Bot."""
+    envelope = {"status": 0, "result": {"metadataObjects": [
+        {"xmlName": "Bot", "childXmlNames": ["BotVersion"]},
+        *({"xmlName": t} for t in TYPES if t not in ("Bot", "BotVersion")),
+    ]}}
+    report = check_org.check(root, fake_runner(org_envelope(), envelope))
+    assert report["verdict"] == "PASS"
+
+
 def test_inconclusive_cli_error(root: Path) -> None:
     report = check_org.check(root, fake_runner(org_envelope(), check_org.CheckError("boom")))
     assert report["verdict"] == "INCONCLUSIVE"
