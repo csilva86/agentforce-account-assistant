@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>U403/WmmK3UZv7pW8ivgVGHN7NydpQ3A7I+E3wqiIwU=_1</activeVersionIdentifier>
+    <developerName>Account_Summary</developerName>
+    <masterLabel>Account Summary</masterLabel>
+    <templateVersions>
+        <content>You are helping a sales rep prepare for a call. Write a short summary of the account below,
+in the language the rep uses, in at most 5 sentences.
+​Account: {{Input.Account.Name}}
+Industry: {{Input.Account.Industry}}
+Annual revenue: {{Input.Account.AnnualRevenue}}
+Rating: {{Input.Account.Rating}}
+Owner: {{Input.Account.Owner.Name}}
+​Opportunities:
+{{RelatedList.Account.Opportunities.Records}}
+​Cover: what the company does (from Industry), size (revenue), the rating, open opportunities
+with stage, amount and close date, and the latest won or lost deal. Do not invent facts that
+are not above. If a value is blank, say it is not filled in. Do not explain how the rating is
+calculated: another action does that.
+​⁠</content>
+        <inputs>
+            <apiName>Account</apiName>
+            <definition>SOBJECT://Account</definition>
+            <masterLabel>Account</masterLabel>
+            <referenceName>Input.Account</referenceName>
+            <required>true</required>
+        </inputs>
+        <primaryModel>sfdc_ai__DefaultGPT56Luna</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getRelatedList</definition>
+            <description>Gets a related list for the specified parent record id and related list name</description>
+            <label>Opportunities</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>parentRecordId</parameterName>
+                <valueExpression>{{Input.Account.Id}}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>relatedListName</parameterName>
+                <valueExpression>Opportunities</valueExpression>
+            </parameters>
+            <referenceName>RelatedList.Account.Opportunities.Records</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>U403/WmmK3UZv7pW8ivgVGHN7NydpQ3A7I+E3wqiIwU=_1</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>
