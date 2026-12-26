@@ -1,36 +1,78 @@
 # Agentforce account assistant
 
-An internal Agentforce agent for sales reps. It finds an account, explains its
-Rating and creates a follow-up task, and it only sees what the rep sees: every
-Apex action runs in user mode.
+An internal Agentforce agent for sales reps. In plain language, a rep asks for an account; the
+agent finds it, summarises it, explains its Rating and, after the rep confirms, creates a
+follow-up task. The agent sees only what the rep sees: every Apex action runs in user mode.
 
-| Subagent | Action | Type |
+> **Developer Edition org, demo data only.** This is a portfolio project. Every account and
+> opportunity in the org is fictional.
+
+**Status:** in progress (M0–M2 done, M3 next): two actions, the summary template and the demo
+data are live in the org `agentforce-dev`.
+
+## What the agent can do
+
+| Subagent | Action | Type | Reads or writes | Status |
+| --- | --- | --- | --- | --- |
+| Account lookup | Find account (`AgentAccountSearch`) | Apex, `WITH USER_MODE` | Reads Account | done (M1) |
+| Account lookup | Summarise account (`Account_Summary`) | Prompt Template (Flex) | Reads Account and Opportunity | done (M2) |
+| Explain rating | Explain rating (`AgentRatingExplainer`) | Apex, `WITH USER_MODE`, bands in `Account_Rating_Band__mdt` | Reads Account | done (M1) |
+| Follow-up | Create task (`AgentCreateFollowupTask`) | Apex, `AccessLevel.USER_MODE`, only after the rep confirms | Writes Task | M3 |
+
+The Apex actions are built, reviewed and validated by
+[salesforce-dev-pipeline](https://github.com/csilva86/salesforce-dev-pipeline) (PRs #13 and #15)
+and copied here. The agent itself is built in Agentforce Builder and retrieved into
+`force-app/` after each version (M4).
+
+## Guardrails
+
+| # | Guardrail | Enforced by |
 | --- | --- | --- |
-| Account lookup | Find account (`AgentAccountSearch`) | Apex, `WITH USER_MODE` |
-| Account lookup | Summarise account (`Account_Summary`) | Prompt Template |
-| Explain rating | Explain rating (`AgentRatingExplainer`) | Apex, `WITH USER_MODE` |
-| Follow-up | Create task (after the rep confirms) | Apex in user mode, called from a Flow |
+| G1 | One org only: `agentforce-dev`, checked as Developer Edition before any work | Claude Code hook; `scripts/check_org.py` (M0 gate) |
+| G2 | No real deploy by the agent: check-only validation only | Hook and deny list |
+| G3 | No data changes by the agent; demo data only through a script Carlos runs | Hook blocks `sf data` writes and anonymous Apex |
+| G4 | User mode in every Apex query and DML | Pipeline reviewer rule APX-USER-MODE |
+| G5 | The agent confirms before it writes | `confirmed` input on the follow-up action (M3); agent tests (M5) |
+| G6 | Activating, creating and publishing the agent are Carlos's | Hook blocks `sf agent activate/deactivate/create/publish` and `sf agent test create` |
+| G7 | Demo data only | Fictional `Demo ...` accounts; tests use only them |
+| G8 | No credentials in reach | Hook blocks `sf org display`, `sf org list auth`, `.sf/`, `.env` |
 
-The agent is built in Agentforce Builder and retrieved here after each
-version. The Apex actions are built by
-[salesforce-dev-pipeline](https://github.com/csilva86/salesforce-dev-pipeline).
-Claude Code works in this repository behind a guard hook; see `CLAUDE.md`.
+Git and `gh` are read-only for Claude: Carlos commits, pushes and merges. `main` accepts changes
+only through a pull request whose checks (`Guardrails (pytest)`, `Secret scan (gitleaks)`) pass.
 
-## Status
+## Demo data
 
-| Milestone | Scope | Status |
-| --- | --- | --- |
-| M0 | Org check, repository, guard hook, CI | in progress |
-| M1 | Apex actions through the pipeline | planned |
-| M2 | Deploy, Prompt Template, demo data | planned |
-| M3 | Follow-up task | planned |
-| M4 | Agent in Builder, preview, retrieve | planned |
-| M5 | Agent tests in CI | planned |
-| M6 | Showcase | planned |
+`scripts/seed_demo_data.apex` (run by Carlos, once) created 12 fictional accounts and 9
+opportunities. 7 accounts belong to Carlos Test (Standard User) and 5 to Carlos. Revenues sit
+above, at and below the 1,000,000 band; two have none. Ratings match, diverge (including a
+Warm) or are blank on purpose. With Account sharing Private, Carlos Test searching "Acme" sees
+only his own account. Details: [docs/m2-prompt-template-and-demo-data.md](docs/m2-prompt-template-and-demo-data.md).
 
-## Quick start
+## Roadmap
 
-See [docs/setup.md](docs/setup.md).
+- [x] M0 · Foundation: org check, repository, guard hook and its tests, CI
+- [x] M1 · Apex actions through the pipeline: account search and rating explainer, validated in `agentforce-dev`
+- [x] M2 · Prompt template and demo data: `Account_Summary`, permission set, 12 demo accounts
+- [ ] M3 · Follow-up: task creation in user mode, only after the rep confirms
+- [ ] M4 · Agent in Builder: subagents, instructions, actions, preview, retrieve
+- [ ] M5 · Agent tests in CI: test spec, `sf agent test run`, GitHub Actions
+- [ ] M6 · Showcase: guardrails in action, portfolio site
+
+## Run it
+
+```
+python -m pytest -q
+python scripts/check_org.py
+sf project deploy validate --source-dir force-app --target-org agentforce-dev --test-level RunSpecifiedTests --tests AgentAccountSearchTest --tests AgentRatingExplainerTest
+```
+
+Setup from scratch: [docs/setup.md](docs/setup.md).
+
+## Stack
+
+Salesforce Agentforce · Prompt Builder · Apex (API 65.0) · Custom Metadata · Salesforce CLI ·
+GitHub Actions · Claude Code with a guard hook ·
+[salesforce-dev-pipeline](https://github.com/csilva86/salesforce-dev-pipeline)
 
 ## License
 
