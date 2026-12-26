@@ -155,7 +155,14 @@ def evaluate_org(cfg: dict, envelope: dict) -> tuple[int, list[str], dict]:
 
 def evaluate_types(cfg: dict, envelope: dict) -> tuple[int, list[str], list[str]]:
     objects = (envelope.get("result") or {}).get("metadataObjects") or []
-    available = {o.get("xmlName") for o in objects if isinstance(o, dict)}
+    available = set()
+    for o in objects:
+        if not isinstance(o, dict):
+            continue
+        available.add(o.get("xmlName"))
+        # Some types are children of another type (BotVersion lives inside Bot): the
+        # describe lists them only under the parent's childXmlNames.
+        available.update(o.get("childXmlNames") or [])
     missing = [t for t in cfg["agentMetadataTypes"] if t not in available]
     if missing:
         return INCONCLUSIVE, [f"Agentforce metadata types missing: {', '.join(missing)}"], missing
