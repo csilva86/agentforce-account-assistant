@@ -1,0 +1,15 @@
+{
+  "orgAlias": "agentforce-dev",
+  "orgId": "00Daj0000153hxuEAA",
+  "allowedOrgTypes": ["Developer Edition"],
+  "allowSandbox": true,
+  "agentMetadataTypes": [
+    "Bot",
+    "BotVersion",
+    "GenAiPlannerBundle",
+    "GenAiPlugin",
+    "GenAiFunction",
+    "GenAiPromptTemplate",
+    "AiEvaluationDefinition"
+  ]
+}
