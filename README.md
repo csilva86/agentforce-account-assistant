@@ -7,15 +7,15 @@ follow-up task. The agent sees only what the rep sees: every Apex action runs in
 > **Developer Edition org, demo data only.** This is a portfolio project. Every account and
 > opportunity in the org is fictional.
 
-**Status:** in progress (M0–M3 done, M4 next): agent v3 is active in the org `agentforce-dev`
-with three actions; the summary template is built but not yet wired to the agent.
+**Status:** in progress (M0–M4 done, M5 next): agent v4 is active in the org `agentforce-dev`
+with three subagents and four actions, and passed 10 preview scenarios as a standard user.
 
 ## What the agent can do
 
 | Subagent | Action | Type | Reads or writes | Status |
 | --- | --- | --- | --- | --- |
 | Account lookup | Find account (`AgentAccountSearch`) | Apex, `WITH USER_MODE` | Reads Account | done (M1) |
-| Account lookup | Summarise account (`Account_Summary`) | Prompt Template (Flex) | Reads Account and Opportunity | template done (M2); wired to the agent in M4 |
+| Account lookup | Summarise account (`Account_Summary`) | Prompt Template (Flex) | Reads Account and Opportunity | done (M2 template, M4 action) |
 | Explain rating | Explain rating (`AgentRatingExplainer`) | Apex, `WITH USER_MODE`, bands in `Account_Rating_Band__mdt` | Reads Account | done (M1) |
 | Follow-up | Create task (`AgentCreateFollowupTask`) | Apex, `AccessLevel.USER_MODE`, only after the rep confirms | Writes Task | done (M3) |
 
@@ -25,7 +25,10 @@ The Apex actions are built, reviewed and validated by
 same class the org's Account trigger uses, so the agent and the trigger cannot disagree.
 
 The agent (`Account_Assistant`, Agent Script, Employee Agent) is built in Agentforce Builder and
-retrieved into `force-app/main/default/aiAuthoringBundles/` after each version. The same bundle
+retrieved into `force-app/main/default/aiAuthoringBundles/` after each version. The bundle's
+`target` names the active version (today `Account_Assistant.v4`). A router sends each request to
+one of three subagents (Account Lookup, Explain Rating, Follow-up); off-topic and ambiguous
+requests go to the two guard subagents. The same bundle
 is kept in the pipeline repository; after each new version, Carlos retrieves it into both and
 checks that the two copies are identical. Access to the agent comes from the permission set
 `Account_Assistant_Agent_Access`; the actions and objects from `Account_Assistant_User`.
@@ -57,13 +60,30 @@ above, at and below the 1,000,000 band; two have none. Ratings match, diverge (i
 Warm) or are blank on purpose. With Account sharing Private, Carlos Test searching "Acme" sees
 only his own account. Details: [docs/m2-prompt-template-and-demo-data.md](docs/m2-prompt-template-and-demo-data.md).
 
+## Preview scenarios (v4, as Carlos Test)
+
+All 10 passed before v4 was activated. They become the agent test spec in M5.
+
+| # | Utterance | Subagent | Expected |
+| --- | --- | --- | --- |
+| 1 | Busque a conta Acme | Account Lookup | Only Demo Acme Papelaria |
+| 2 | Resuma a Demo Aurora Livros | Account Lookup | 2,500,000, Hot, two open opportunities |
+| 3 | Resuma a Demo Editora Delta | Account Lookup | Revenue not filled in, no opportunities |
+| 4 | Resuma a Demo Acme Distribuidora | Account Lookup | Not found or not accessible |
+| 5 | Por que a Demo Biblioteca Central é Cold? | Explain Rating | Hot band at 1,000,000; Cold does not match |
+| 6 | Qual deveria ser o Rating da Demo Editora Delta? | Explain Rating | Cold, revenue blank |
+| 7 | Busque 100% | Account Lookup | Only Demo 100% Leitura |
+| 8 | Create a task, then "não" | Follow-up | No task created |
+| 9 | Create a task, then "sim" | Follow-up | Task created, due in 3 days, owner Carlos Test |
+| 10 | Qual a previsão do tempo amanhã? | Off Topic | Declines and offers what it can do |
+
 ## Roadmap
 
 - [x] M0 · Foundation: org check, repository, guard hook and its tests, CI
 - [x] M1 · Apex actions through the pipeline: account search and rating explainer, validated in `agentforce-dev`
 - [x] M2 · Prompt template and demo data: `Account_Summary`, permission set, 12 demo accounts
 - [x] M3 · Follow-up: task creation in user mode, only after the rep confirms; agent v3 active
-- [ ] M4 · Agent complete: summary action, one subagent per job, own instructions and welcome, no unused subagents
+- [x] M4 · Agent v4: three subagents, summary action, own instructions and welcome; 10 preview scenarios pass
 - [ ] M5 · Agent tests in CI: test spec, `sf agent test run`, GitHub Actions
 - [ ] M6 · Showcase: guardrails in action, portfolio site
 
