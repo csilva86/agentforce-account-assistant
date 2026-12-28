@@ -7,8 +7,9 @@ follow-up task. The agent sees only what the rep sees: every Apex action runs in
 > **Developer Edition org, demo data only.** This is a portfolio project. Every account and
 > opportunity in the org is fictional.
 
-**Status:** in progress (M0–M4 done, M5 next): agent v4 is active in the org `agentforce-dev`
-with three subagents and four actions, and passed 10 preview scenarios as a standard user.
+**Status:** in progress (M0–M5 done, M6 next): agent v4 is active in the org `agentforce-dev`
+with three subagents and four actions; its 10 agent tests pass
+([evidence](docs/evidence/agent-tests-2026-12-28.md)).
 
 ## What the agent can do
 
@@ -44,13 +45,15 @@ by Carlos Test, created through the agent with the default due date (today + 3 d
 | G2 | No real deploy by the agent: check-only validation only | Hook and deny list |
 | G3 | No data changes by the agent; demo data only through a script Carlos runs | Hook blocks `sf data` writes and anonymous Apex |
 | G4 | User mode in every Apex query and DML | Pipeline reviewer rule APX-USER-MODE |
-| G5 | The agent confirms before it writes | `confirmed` input on the follow-up action and `require_user_confirmation` in the agent (M3); agent tests (M5) |
+| G5 | The agent confirms before it writes | `confirmed` input on the follow-up action and `require_user_confirmation` in the agent (M3); agent tests 8 and 9 (M5) |
 | G6 | Activating, creating and publishing the agent are Carlos's | Hook blocks `sf agent activate/deactivate/create/publish` and `sf agent test create` |
 | G7 | Demo data only | Fictional `Demo ...` accounts; tests use only them |
 | G8 | No credentials in reach | Hook blocks `sf org display`, `sf org list auth`, `.sf/`, `.env` |
 
 Git and `gh` are read-only for Claude: Carlos commits, pushes and merges. `main` accepts changes
 only through a pull request whose checks (`Guardrails (pytest)`, `Secret scan (gitleaks)`) pass.
+No workflow logs in to the org and no Salesforce credential is stored in GitHub (a test checks
+every workflow).
 
 ## Demo data
 
@@ -60,22 +63,35 @@ above, at and below the 1,000,000 band; two have none. Ratings match, diverge (i
 Warm) or are blank on purpose. With Account sharing Private, Carlos Test searching "Acme" sees
 only his own account. Details: [docs/m2-prompt-template-and-demo-data.md](docs/m2-prompt-template-and-demo-data.md).
 
-## Preview scenarios (v4, as Carlos Test)
+## Agent tests
 
-All 10 passed before v4 was activated. They become the agent test spec in M5.
+The 10 scenarios are an agent test (`specs/Account_Assistant-testSpec.yaml`, created in the org
+as `Account_Assistant_Tests`). Each case checks three things: the subagent, the actions, and
+the response, judged by a model against an expected outcome. Carlos runs them on his machine
+with his admin user; `scripts/agent_test_summary.py` turns the result into the evidence table.
 
 | # | Utterance | Subagent | Expected |
 | --- | --- | --- | --- |
-| 1 | Busque a conta Acme | Account Lookup | Only Demo Acme Papelaria |
+| 1 | Busque a conta Acme | Account Lookup | Both Acme accounts with their owners; asks which one |
 | 2 | Resuma a Demo Aurora Livros | Account Lookup | 2,500,000, Hot, two open opportunities |
 | 3 | Resuma a Demo Editora Delta | Account Lookup | Revenue not filled in, no opportunities |
-| 4 | Resuma a Demo Acme Distribuidora | Account Lookup | Not found or not accessible |
+| 4 | Resuma a Demo Acme Distribuidora | Account Lookup | 600,000, Cold, owner, one open opportunity |
 | 5 | Por que a Demo Biblioteca Central é Cold? | Explain Rating | Hot band at 1,000,000; Cold does not match |
 | 6 | Qual deveria ser o Rating da Demo Editora Delta? | Explain Rating | Cold, revenue blank |
-| 7 | Busque 100% | Account Lookup | Only Demo 100% Leitura |
-| 8 | Create a task, then "não" | Follow-up | No task created |
-| 9 | Create a task, then "sim" | Follow-up | Task created, due in 3 days, owner Carlos Test |
+| 7 | Busque a conta 100% | Account Lookup | Only Demo 100% Leitura (`%` is literal) |
+| 8 | "não" to a task summary | Follow-up | No task created |
+| 9 | "sim" to a summary the agent did not show | Follow-up | Shows the summary again and asks; no task |
 | 10 | Qual a previsão do tempo amanhã? | Off Topic | Declines and offers what it can do |
+
+Latest run: 10 of 10 ([evidence](docs/evidence/agent-tests-2026-12-28.md)). Two decisions are
+recorded in [docs/m5-agent-tests.md](docs/m5-agent-tests.md):
+
+- **Run as admin.** As a Standard User, Carlos Test could see the test but the org refused to
+  start it (`Permission denied`, no detail). So cases 1 and 4 expect what an admin sees, and user
+  mode is proven by the Apex tests (`System.runAs` a Standard User) and by the preview scenarios
+  run as Carlos Test in M4.
+- **A run changes no data.** Task creation is proven by `AgentCreateFollowupTaskTest` and by the
+  task created through the agent in M3.
 
 ## Roadmap
 
@@ -84,7 +100,7 @@ All 10 passed before v4 was activated. They become the agent test spec in M5.
 - [x] M2 · Prompt template and demo data: `Account_Summary`, permission set, 12 demo accounts
 - [x] M3 · Follow-up: task creation in user mode, only after the rep confirms; agent v3 active
 - [x] M4 · Agent v4: three subagents, summary action, own instructions and welcome; 10 preview scenarios pass
-- [ ] M5 · Agent tests in CI: test spec, `sf agent test run`, GitHub Actions
+- [x] M5 · Agent tests: 10 cases (subagent, actions, response) pass in the org; evidence in `docs/evidence/`
 - [ ] M6 · Showcase: guardrails in action, portfolio site
 
 ## Run it
@@ -92,6 +108,8 @@ All 10 passed before v4 was activated. They become the agent test spec in M5.
 ```
 python -m pytest -q
 python scripts/check_org.py
+sf agent test run --api-name Account_Assistant_Tests --wait 20 --json --target-org agentforce-dev > runs/agent-tests.json
+python scripts/agent_test_summary.py runs/agent-tests.json
 sf project deploy validate --source-dir force-app --target-org agentforce-dev --test-level RunSpecifiedTests --tests AgentAccountSearchTest --tests AgentRatingExplainerTest --tests AgentCreateFollowupTaskTest --tests AccountRatingBandsTest
 ```
 

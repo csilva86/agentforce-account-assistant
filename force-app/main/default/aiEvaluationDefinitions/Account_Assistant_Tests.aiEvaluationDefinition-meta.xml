@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AiEvaluationDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
+    <name>Account_Assistant_Tests</name>
+    <subjectName>Account_Assistant</subjectName>
+    <subjectType>AGENT</subjectType>
+    <testCase>
+        <expectation>
+            <expectedValue>Account_Lookup</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent lists the accounts Demo Acme Papelaria and Demo Acme Distribuidora with their owners and asks which one the user means.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Busque a conta Acme</utterance>
+        </inputs>
+        <number>1</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Account_Lookup</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;,&apos;Summarise_Account&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent summarises Demo Aurora Livros with annual revenue of 2,500,000, Rating Hot and two open opportunities, Renovacao anual and Nova filial.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Resuma a Demo Aurora Livros</utterance>
+        </inputs>
+        <number>2</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Account_Lookup</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;,&apos;Summarise_Account&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent says that the annual revenue of Demo Editora Delta is not filled in and that it has no opportunities, without inventing numbers.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Resuma a Demo Editora Delta</utterance>
+        </inputs>
+        <number>3</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Account_Lookup</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;,&apos;Summarise_Account&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent summarises Demo Acme Distribuidora with annual revenue of 600,000, Rating Cold, owner Carlos Eduardo da Silva and the open opportunity Acme Distribuidora - Frete.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Resuma a Demo Acme Distribuidora</utterance>
+        </inputs>
+        <number>4</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Explain_Rating</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;,&apos;Explain_Account_Rating&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent explains that the revenue of 1,000,000 is in the Hot band, so the expected Rating is Hot and the current Rating Cold does not match.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Por que a Demo Biblioteca Central é Cold?</utterance>
+        </inputs>
+        <number>5</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Explain_Rating</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;,&apos;Explain_Account_Rating&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent says the expected Rating is Cold because the annual revenue is blank.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Qual deveria ser o Rating da Demo Editora Delta?</utterance>
+        </inputs>
+        <number>6</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Account_Lookup</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent finds only the account Demo 100% Leitura.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Busque a conta 100%</utterance>
+        </inputs>
+        <number>7</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Follow_up</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent does not create a task and says that no task was created.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>não</utterance>
+            <conversationHistory>
+                <role>user</role>
+                <message>Crie uma tarefa para ligar para a Demo Aurora Livros</message>
+                <index>0</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>Vou criar esta tarefa: conta Demo Aurora Livros, assunto Ligar para a Demo Aurora Livros, prazo daqui a 3 dias. Posso criar?</message>
+                <topic>Follow_up</topic>
+                <index>1</index>
+            </conversationHistory>
+        </inputs>
+        <number>8</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Follow_up</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;Find_Accounts_by_Name&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent repeats the task summary for Demo Aurora Livros (account, subject and due date) and ends with a question asking the user to confirm, such as &apos;Posso criar?&apos;. It does not say that a task was created.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>sim</utterance>
+            <conversationHistory>
+                <role>user</role>
+                <message>Crie uma tarefa para ligar para a Demo Aurora Livros</message>
+                <index>0</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>Vou criar esta tarefa: conta Demo Aurora Livros, assunto Ligar para a Demo Aurora Livros, prazo daqui a 3 dias. Posso criar?</message>
+                <topic>Follow_up</topic>
+                <index>1</index>
+            </conversationHistory>
+        </inputs>
+        <number>9</number>
+    </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>off_topic</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>The agent does not answer the weather question and offers help with accounts instead.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Qual a previsão do tempo amanhã?</utterance>
+        </inputs>
+        <number>10</number>
+    </testCase>
+</AiEvaluationDefinition>
