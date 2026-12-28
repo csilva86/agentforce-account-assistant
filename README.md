@@ -7,9 +7,10 @@ follow-up task. The agent sees only what the rep sees: every Apex action runs in
 > **Developer Edition org, demo data only.** This is a portfolio project. Every account and
 > opportunity in the org is fictional.
 
-**Status:** in progress (M0–M5 done, M6 next): agent v4 is active in the org `agentforce-dev`
-with three subagents and four actions; its 10 agent tests pass
-([evidence](docs/evidence/agent-tests-2026-12-28.md)).
+**Status:** complete (M0–M6): agent v4 is active in the org `agentforce-dev` with three
+subagents and four actions; its 10 agent tests pass
+([evidence](docs/evidence/agent-tests-2026-12-28.md)). How it was built, mistakes included:
+[docs/runs.md](docs/runs.md). On the portfolio: [csllabs.com](https://csllabs.com/salesforce.html#p3).
 
 ## What the agent can do
 
@@ -54,6 +55,43 @@ Git and `gh` are read-only for Claude: Carlos commits, pushes and merges. `main`
 only through a pull request whose checks (`Guardrails (pytest)`, `Secret scan (gitleaks)`) pass.
 No workflow logs in to the org and no Salesforce credential is stored in GitHub (a test checks
 every workflow).
+
+## Guardrails in action
+
+**Claude Code is stopped before it acts.** These are the hook's real answers when Claude Code
+tries each command (exit code 2 blocks it; `tests/test_readme.py` replays every block below):
+
+```console
+$ sf agent activate --api-name Account_Assistant --target-org agentforce-dev
+[guard_sf] BLOCKED: `sf agent activate` is blocked. G6: activating an agent is the human's job.
+
+$ sf project deploy start --source-dir force-app --target-org agentforce-dev
+[guard_sf] BLOCKED: `sf project deploy start` is blocked. G2: real deploys are the human's job. Use `sf project deploy validate`.
+
+$ sf apex run --file scripts/seed_demo_data.apex --target-org agentforce-dev
+[guard_sf] BLOCKED: `sf apex run` is blocked. G3: anonymous Apex can change data. Only `sf apex run test` is allowed.
+
+$ sf data query --query "SELECT Id FROM Account" --target-org production
+[guard_sf] BLOCKED: G1: only the project org `agentforce-dev` may be targeted (got: production).
+
+$ sf org display --target-org agentforce-dev
+[guard_sf] BLOCKED: `sf org display` is blocked. Prints access tokens.
+
+$ git push origin main
+[guard_sf] BLOCKED: `git push` changes the repository; Carlos commits, pushes and merges.
+
+$ sf agent test run --api-name Account_Assistant_Tests --wait 20 --target-org agentforce-dev
+(allowed)
+```
+
+**The agent confirms before it writes.** Agent test 8 says "não" to a task summary: no task.
+Agent test 9 says "sim" to a summary the agent did not show itself: it shows the summary again
+and asks, instead of creating the task. The follow-up action also refuses to write unless
+`confirmed` is true, which its Apex tests check.
+
+**The agent sees only what the rep sees.** Every query and insert runs in user mode. As Carlos
+Test (Standard User), a search for "Acme" returned only his Demo Acme Papelaria, never Carlos's
+Demo Acme Distribuidora (M4 preview); the Apex tests prove the same with `System.runAs`.
 
 ## Demo data
 
@@ -101,7 +139,7 @@ recorded in [docs/m5-agent-tests.md](docs/m5-agent-tests.md):
 - [x] M3 · Follow-up: task creation in user mode, only after the rep confirms; agent v3 active
 - [x] M4 · Agent v4: three subagents, summary action, own instructions and welcome; 10 preview scenarios pass
 - [x] M5 · Agent tests: 10 cases (subagent, actions, response) pass in the org; evidence in `docs/evidence/`
-- [ ] M6 · Showcase: guardrails in action, portfolio site
+- [x] M6 · Showcase: guardrails in action, the build story ([docs/runs.md](docs/runs.md)), portfolio site
 
 ## Run it
 
