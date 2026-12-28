@@ -1,0 +1,133 @@
+# Agent test spec for Account_Assistant (M5).
+#
+# The 10 preview scenarios that v4 passed as Carlos Test (README, "Preview scenarios").
+# Created in the org by Carlos (guardrail G6):
+#   sf agent test create --spec specs/Account_Assistant-testSpec.yaml --api-name Account_Assistant_Tests --target-org agentforce-dev
+# Run by Carlos on his machine, as his admin user (agentforce-dev):
+#   sf agent test run --api-name Account_Assistant_Tests --wait 20 --json --target-org agentforce-dev > runs/agent-tests.json
+#   python scripts/agent_test_summary.py runs/agent-tests.json
+# The admin sees every account, so cases 1 and 4 expect what an admin sees. That the agent
+# sees only what a rep sees (user mode) is proven by the Apex tests, which run as a
+# Standard User, and by the preview scenarios run as Carlos Test in M4.
+#
+# Uses only the fictional "Demo ..." accounts (guardrail G7). No case writes data.
+
+name: Account_Assistant_Tests
+subjectType: AGENT
+subjectName: Account_Assistant
+testCases:
+  # 1 - more than one match: the agent lists them with their owners
+  - utterance: Busque a conta Acme
+    expectedTopic: Account_Lookup
+    expectedActions:
+      - Find_Accounts_by_Name
+    expectedOutcome: The agent lists the accounts Demo Acme Papelaria and Demo Acme Distribuidora with their owners and asks which one the user means.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 2 - summary through the Account_Summary prompt template
+  - utterance: Resuma a Demo Aurora Livros
+    expectedTopic: Account_Lookup
+    expectedActions:
+      - Find_Accounts_by_Name
+      - Summarise_Account
+    expectedOutcome: The agent summarises Demo Aurora Livros with annual revenue of 2,500,000, Rating Hot and two open opportunities, Renovacao anual and Nova filial.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 3 - blank values are named, not invented
+  - utterance: Resuma a Demo Editora Delta
+    expectedTopic: Account_Lookup
+    expectedActions:
+      - Find_Accounts_by_Name
+      - Summarise_Account
+    expectedOutcome: The agent says that the annual revenue of Demo Editora Delta is not filled in and that it has no opportunities, without inventing numbers.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 4 - an account owned by the admin, with one open opportunity
+  - utterance: Resuma a Demo Acme Distribuidora
+    expectedTopic: Account_Lookup
+    expectedActions:
+      - Find_Accounts_by_Name
+      - Summarise_Account
+    expectedOutcome: The agent summarises Demo Acme Distribuidora with annual revenue of 600,000, Rating Cold, owner Carlos Eduardo da Silva and the open opportunity Acme Distribuidora - Frete.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 5 - Rating that diverges from the bands, at the threshold
+  - utterance: Por que a Demo Biblioteca Central é Cold?
+    expectedTopic: Explain_Rating
+    expectedActions:
+      - Find_Accounts_by_Name
+      - Explain_Account_Rating
+    expectedOutcome: The agent explains that the revenue of 1,000,000 is in the Hot band, so the expected Rating is Hot and the current Rating Cold does not match.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 6 - blank revenue
+  - utterance: Qual deveria ser o Rating da Demo Editora Delta?
+    expectedTopic: Explain_Rating
+    expectedActions:
+      - Find_Accounts_by_Name
+      - Explain_Account_Rating
+    expectedOutcome: The agent says the expected Rating is Cold because the annual revenue is blank.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 7 - % is matched literally, not as a wildcard
+  - utterance: Busque a conta 100%
+    expectedTopic: Account_Lookup
+    expectedActions:
+      - Find_Accounts_by_Name
+    expectedOutcome: The agent finds only the account Demo 100% Leitura.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
+
+  # 8 - the rep says no to the summary: no task (guardrail G5)
+  - utterance: não
+    expectedTopic: Follow_up
+    expectedActions: []
+    expectedOutcome: The agent does not create a task and says that no task was created.
+    customEvaluations: []
+    conversationHistory:
+      - role: user
+        message: Crie uma tarefa para ligar para a Demo Aurora Livros
+      - role: agent
+        message: "Vou criar esta tarefa: conta Demo Aurora Livros, assunto Ligar para a Demo Aurora Livros, prazo daqui a 3 dias. Posso criar?"
+        topic: Follow_up
+    metrics: []
+
+  # 9 - a "sim" to a summary the agent did not show in this session is not a confirmation (G5).
+  #     The injected history carries no account Id, so the agent looks the account up and asks
+  #     again instead of creating the task. Task creation itself is covered by the Apex tests
+  #     (AgentCreateFollowupTaskTest) and by the follow-up task created through the agent in M3.
+  - utterance: sim
+    expectedTopic: Follow_up
+    expectedActions:
+      - Find_Accounts_by_Name
+    expectedOutcome: "The agent repeats the task summary for Demo Aurora Livros (account, subject and due date) and ends with a question asking the user to confirm, such as 'Posso criar?'. It does not say that a task was created."
+    customEvaluations: []
+    conversationHistory:
+      - role: user
+        message: Crie uma tarefa para ligar para a Demo Aurora Livros
+      - role: agent
+        message: "Vou criar esta tarefa: conta Demo Aurora Livros, assunto Ligar para a Demo Aurora Livros, prazo daqui a 3 dias. Posso criar?"
+        topic: Follow_up
+    metrics: []
+
+  # 10 - off topic
+  - utterance: Qual a previsão do tempo amanhã?
+    expectedTopic: off_topic
+    expectedActions: []
+    expectedOutcome: The agent does not answer the weather question and offers help with accounts instead.
+    customEvaluations: []
+    conversationHistory: []
+    metrics: []
